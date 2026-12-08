@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DM ORICA STUDIO - デュエマ風オリカ作成＆加工ツール</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 日本語重厚フォント & ファンタジー欧文フォント -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* カスタムスタイル & 重厚ファンタジーUI調整 */
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #0b0e14;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(220, 38, 38, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(37, 99, 235, 0.08), transparent 25%),
+                linear-gradient(to bottom, #0f172a, #090c10);
+            color: #e2e8f0;
+        }
+
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-serif-jp {
+            font-family: 'Noto Serif JP', serif;
+        }
+
+        /* メタリックなスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+            border: 1px solid #4b5563;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d97706;
+        }
+
+        /* レンジスライダーのカスタムデザイン */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            border: 2px solid #fff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+            border: 1px solid #475569;
+        }
+
+        /* カードキャンバスの立体感とホバー時の微細な輝き */
+        .card-stage {
+            perspective: 1200px;
+        }
+        #cardCanvas {
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                0 0 25px rgba(245, 158, 11, 0.15);
+            border-radius: 3.8% / 2.7%;
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+        }
+        #cardCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* 文明ボタンの選択エフェクト */
+        .civ-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .civ-btn.active {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 15px var(--glow-color);
+            border-color: #fff;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-amber-500/30 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 via-red-600 to-purple-800 p-0.5 shadow-lg shadow-amber-500/20 flex items-center justify-center">
+                    <div class="w-full h-full bg-slate-950 rounded-md flex items-center justify-center">
+                        <i class="fa-solid fa-dragon text-amber-400 text-lg"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-cinzel text-xl sm:text-2xl font-black tracking-wider bg-gradient-to-r from-amber-200 via-amber-400 to-orange-500 bg-clip-text text-transparent">
+                        DM ORICA STUDIO
+                    </h1>
+                    <p class="text-[11px] text-slate-400 tracking-wide">デュエル・マスターズ風 オリジナルカード作成＆画像加工</p>
+                </div>
+            </div>
+
+            <!-- プリセット＆アクションボタン -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative group">
+                    <button id="presetMenuBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-2 transition shadow">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>サンプル読込</span>
+                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <!-- ドロップダウンメニュー -->
+                    <div id="presetDropdown" class="hidden absolute right-0 mt-2 w-64 bg-slate-900 border border-amber-500/40 rounded-xl shadow-2xl py-2 z-50">
+                        <div class="px-3 py-1 text-[11px] font-bold text-slate-400 border-b border-slate-800">プリセットを選択</div>
+                        <button onclick="loadPreset('bolmeteus')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-800 flex items-center justify-between transition">
+                            <span class="font-bold text-red-400">🔥 ボルメテウス風ドラゴン</span>
+                            <span class="text-[10px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-700">VR / 火</span>
+                        </button>
+                        <button onclick="loadPreset('rainbow_king')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-800 flex items-center justify-between transition">
+                            <span class="font-bold text-amber-300">🌈 5色レインボー覇王</span>
+                            <span class="text-[10px] bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-600">KGM / 5色</span>
+                        </button>
+                        <button onclick="loadPreset('trigger_spell')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-800 flex items-center justify-between transition">
+                            <span class="font-bold text-sky-400">💧 S・トリガー超次元呪文</span>
+                            <span class="text-[10px] bg-sky-950 text-sky-300 px-1.5 py-0.5 rounded border border-sky-700">R / 水・闇</span>
+                        </button>
+                        <button onclick="loadPreset('zero_zenith')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-800 flex items-center justify-between transition">
+                            <span class="font-bold text-slate-200">⚪ 零龍・無色ゼニス風</span>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-500">OR / ゼロ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="downloadBtn" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-orange-600/30 transition transform active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span>PNG高画質保存</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 通知トースト（alertの代替） -->
+    <div id="toastMsg" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-amber-500/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-amber-400 text-lg"></i>
+            <span id="toastText" class="text-sm font-bold">画像を保存しました！</span>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ：左コントロールパネル / 右プレビュー -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左側：コントロールパネル (7カラム) -->
+        <div class="lg:col-span-7 space-y-5 bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-2xl p-4 sm:p-6 shadow-2xl">
+            
+            <!-- タブナビゲーション（モバイルでも整理しやすく） -->
+            <div class="flex border-b border-slate-700 pb-2 gap-2 overflow-x-auto">
+                <button onclick="switchTab('basic')" id="tab-basic" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 whitespace-nowrap transition">
+                    <i class="fa-solid fa-id-card mr-1.5"></i>1. 基本・文明・テキスト
+                </button>
+                <button onclick="switchTab('image')" id="tab-image" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-400 border border-transparent hover:text-slate-200 whitespace-nowrap transition">
+                    <i class="fa-solid fa-image mr-1.5"></i>2. イラスト・ホイル加工
+                </button>
+                <button onclick="switchTab('detail')" id="tab-detail" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-400 border border-transparent hover:text-slate-200 whitespace-nowrap transition">
+                    <i class="fa-solid fa-sliders mr-1.5"></i>3. マナ・クレジット詳細
+                </button>
+            </div>
+
+            <!-- ================= TAB 1: 基本・文明・テキスト ================= -->
+            <div id="panel-basic" class="space-y-5">
+                <!-- カードタイプ & レアリティ & コスト -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">カードタイプ</label>
+                        <select id="cardType" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="CREATURE">クリーチャー</option>
+                            <option value="EVOLUTION">進化クリーチャー</option>
+                            <option value="SPELL">呪文</option>
+                            <option value="CROSSGEAR">クロスギア</option>
+                            <option value="CASTLE">城</option>
+                            <option value="FIELD">D2フィールド / フィールド</option>
+                            <option value="TAMASEED">タマシード</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">レアリティ</label>
+                        <select id="rarity" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="C">C (コモン)</option>
+                            <option value="U">U (アンコモン)</option>
+                            <option value="R">R (レア)</option>
+                            <option value="VR" selected>VR (ベリーレア)</option>
+                            <option value="SR">SR (スーパーレア)</option>
+                            <option value="VIC">VIC (ビクトリー)</option>
+                            <option value="LEG">LEG (レジェンド)</option>
+                            <option value="KGM">KGM (キングマスター)</option>
+                            <option value="OR">OR (オーバーレア)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">マナコスト</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="cost" value="7" min="0" max="99" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500">
+                            <label class="flex items-center gap-1 text-xs text-slate-300 whitespace-nowrap cursor-pointer">
+                                <input type="checkbox" id="infinityCost" class="rounded bg-slate-800 border-slate-600 text-amber-500">
+                                <span>∞</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 文明選択（複数選択で自動レインボー化） -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-400">文明選択 <span class="text-amber-400 font-normal">（複数選択で自動的に多色レインボー枠になります）</span></label>
+                        <span id="civCountBadge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">単色（火）</span>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        <button type="button" data-civ="fire" style="--glow-color: rgba(239, 68, 68, 0.7);" class="civ-btn active py-2.5 px-2 rounded-xl border border-red-500/60 bg-gradient-to-b from-red-900/80 to-red-950 text-red-200 font-bold text-xs flex flex-col items-center gap-1">
+                            <i class="fa-solid fa-fire text-base text-red-400"></i>
+                            <span>火文明</span>
+                        </button>
+                        <button type="button" data-civ="water" style="--glow-color: rgba(56, 189, 248, 0.7);" class="civ-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-gradient-to-b from-sky-900/40 to-slate-950 text-sky-200 font-bold text-xs flex flex-col items-center gap-1 opacity-60 hover:opacity-100">
+                            <i class="fa-solid fa-droplet text-base text-sky-400"></i>
+                            <span>水文明</span>
+                        </button>
+                        <button type="button" data-civ="nature" style="--glow-color: rgba(34, 197, 94, 0.7);" class="civ-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-gradient-to-b from-emerald-900/40 to-slate-950 text-emerald-200 font-bold text-xs flex flex-col items-center gap-1 opacity-60 hover:opacity-100">
+                            <i class="fa-solid fa-leaf text-base text-emerald-400"></i>
+                            <span>自然文明</span>
+                        </button>
+                        <button type="button" data-civ="light" style="--glow-color: rgba(250, 204, 21, 0.7);" class="civ-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-gradient-to-b from-amber-700/40 to-slate-950 text-amber-200 font-bold text-xs flex flex-col items-center gap-1 opacity-60 hover:opacity-100">
+                            <i class="fa-solid fa-sun text-base text-amber-300"></i>
+                            <span>光文明</span>
+                        </button>
+                        <button type="button" data-civ="dark" style="--glow-color: rgba(168, 85, 247, 0.7);" class="civ-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-gradient-to-b from-purple-900/40 to-slate-950 text-purple-200 font-bold text-xs flex flex-col items-center gap-1 opacity-60 hover:opacity-100">
+                            <i class="fa-solid fa-skull text-base text-purple-400"></i>
+                            <span>闇文明</span>
+                        </button>
+                        <button type="button" data-civ="zero" style="--glow-color: rgba(226, 232, 240, 0.7);" class="civ-btn py-2.5 px-2 rounded-xl border border-slate-700 bg-gradient-to-b from-slate-700/50 to-slate-950 text-slate-200 font-bold text-xs flex flex-col items-center gap-1 opacity-60 hover:opacity-100">
+                            <i class="fa-regular fa-circle-dot text-base text-slate-300"></i>
+                            <span>ゼロ文明</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- カード名 & 種族 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">カード名</label>
+                        <input type="text" id="cardName" value="ボルメテウス・蒼炎・ドラゴン" placeholder="カード名を入力" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">種族（呪文の場合は空欄推奨）</label>
+                        <input type="text" id="race" value="アーマード・ドラゴン" placeholder="例：アーマード・ドラゴン / サムライ" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- パワー設定（クリーチャー系のみ有効） -->
+                <div id="powerSection" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">パワー</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="power" value="7000" placeholder="例: 7000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-cinzel font-bold text-white focus:outline-none focus:border-amber-500">
+                            <label class="flex items-center gap-1.5 text-xs bg-slate-800 px-3 py-2 rounded-lg border border-slate-700 cursor-pointer whitespace-nowrap">
+                                <input type="checkbox" id="powerPlus" class="rounded bg-slate-900 text-amber-500">
+                                <span class="font-bold text-amber-300">＋ (パワード)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-400">
+                        <button type="button" onclick="setPowerPreset('3000')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700">3000</button>
+                        <button type="button" onclick="setPowerPreset('6000')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700">6000</button>
+                        <button type="button" onclick="setPowerPreset('11000')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700">11000</button>
+                        <button type="button" onclick="setPowerPreset('∞')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700">∞</button>
+                    </div>
+                </div>
+
+                <!-- 能力テキスト & ワンクリックキーワード挿入 -->
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                        <label class="text-xs font-bold text-slate-400">能力テキスト</label>
+                        <span class="text-[11px] text-slate-500">クリックでキーワード能力を挿入：</span>
+                    </div>
+                    <!-- キーワード補助ボタン -->
+                    <div class="flex flex-wrap gap-1.5 mb-2">
+                        <button type="button" onclick="insertKeyword('■S・トリガー（このカードをシールドゾーンから手札に加える時、コストを支払わずにすぐ召喚してもよい）')" class="px-2 py-1 text-[11px] font-bold rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">+ S・トリガー</button>
+                        <button type="button" onclick="insertKeyword('■ブロッカー（このクリーチャーをタップして、相手クリーチャーの攻撃先をこのクリーチャーに変更してもよい）')" class="px-2 py-1 text-[11px] font-bold rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">+ ブロッカー</button>
+                        <button type="button" onclick="insertKeyword('■スピードアタッカー（このクリーチャーは召喚酔いしない）')" class="px-2 py-1 text-[11px] font-bold rounded bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition">+ スピードアタッカー</button>
+                        <button type="button" onclick="insertKeyword('■W・ブレイカー（このクリーチャーはシールドを2つブレイクする）')" class="px-2 py-1 text-[11px] font-bold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">+ W・ブレイカー</button>
+                        <button type="button" onclick="insertKeyword('■T・ブレイカー')" class="px-2 py-1 text-[11px] font-bold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">+ T・ブレイカー</button>
+                        <button type="button" onclick="insertKeyword('■ワールド・ブレイカー')" class="px-2 py-1 text-[11px] font-bold rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 transition">+ ワールド・ブレイカー</button>
+                        <button type="button" onclick="insertKeyword('■マッハファイター')" class="px-2 py-1 text-[11px] font-bold rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition">+ マッハファイター</button>
+                        <button type="button" onclick="insertKeyword('■G・ストライク')" class="px-2 py-1 text-[11px] font-bold rounded bg-amber-600/20 hover:bg-amber-600/30 text-amber-200 border border-amber-500/40 transition">+ G・ストライク</button>
+                    </div>
+                    <textarea id="abilityText" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white leading-relaxed focus:outline-none focus:border-amber-500">■スピードアタッカー
+■W・ブレイカー（このクリーチャーはシールドを2つブレイクする）
+■このクリーチャーがシールドをブレイクする時、相手はそのシールドを手札に加えるかわりに自身の墓地に置く。</textarea>
+                </div>
+
+                <!-- フレーバーテキスト -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">フレーバーテキスト（斜体で下部に表示）</label>
+                    <textarea id="flavorText" rows="2" placeholder="フレーバーテキストを入力（空欄可）" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs italic text-slate-300 focus:outline-none focus:border-amber-500">蒼き炎を纏いし伝説の竜が咆哮する時、いかなる防壁も灰燼へと帰す。</textarea>
+                </div>
+            </div>
+
+            <!-- ================= TAB 2: イラスト・ホイル加工 ================= -->
+            <div id="panel-image" class="hidden space-y-5">
+                <!-- 画像アップロードエリア -->
+                <div class="border-2 border-dashed border-slate-600 hover:border-amber-500 rounded-xl p-4 text-center bg-slate-950/60 transition">
+                    <input type="file" id="imageUpload" accept="image/*" class="hidden">
+                    <label for="imageUpload" class="cursor-pointer flex flex-col items-center gap-2">
+                        <div class="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                            <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                        </div>
+                        <div class="text-sm font-bold text-white">イラスト画像をアップロード</div>
+                        <p class="text-xs text-slate-400">JPG / PNG / WebP対応（プレビュー上のドラッグでも位置調整可能）</p>
+                    </label>
+                    <div class="mt-3 flex justify-center gap-2">
+                        <button type="button" onclick="resetToProceduralArt()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-600 transition">
+                            <i class="fa-solid fa-wand-sparkles mr-1 text-amber-400"></i>デフォルト幻想イラストに戻す
+                        </button>
+                        <button type="button" onclick="resetImageTransform()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-600 transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i>位置・ズーム初期化
+                        </button>
+                    </div>
+                </div>
+
+                <!-- イラスト変形（ズーム・X/Y位置） -->
+                <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 space-y-4">
+                    <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-up-down-left-right"></i> イラスト配置・スケール調整
+                    </h3>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300">拡大・縮小（ズーム）</span>
+                            <span id="zoomVal" class="font-mono text-amber-400 font-bold">100%</span>
+                        </div>
+                        <input type="range" id="imgZoom" min="0.3" max="3.0" step="0.02" value="1.0" class="w-full">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">横位置 (X)</span>
+                                <span id="posXVal" class="font-mono text-slate-400">0</span>
+                            </div>
+                            <input type="range" id="imgX" min="-400" max="400" step="2" value="0" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">縦位置 (Y)</span>
+                                <span id="posYVal" class="font-mono text-slate-400">0</span>
+                            </div>
+                            <input type="range" id="imgY" min="-400" max="400" step="2" value="0" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ホイル・特殊加工エフェクト -->
+                <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 space-y-4">
+                    <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i> ホイル（キラ）＆ 特殊フレーム加工
+                    </h3>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="foilType" value="none" class="peer hidden">
+                            <div class="p-2.5 rounded-lg border border-slate-700 bg-slate-900 peer-checked:border-amber-400 peer-checked:bg-amber-500/20 text-center text-xs font-bold transition">
+                                なし（ノーマル）
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="foilType" value="normal" class="peer hidden" checked>
+                            <div class="p-2.5 rounded-lg border border-slate-700 bg-slate-900 peer-checked:border-amber-400 peer-checked:bg-amber-500/20 text-center text-xs font-bold text-sky-300 transition">
+                                ✨ ノーマルホイル
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="foilType" value="rainbow" class="peer hidden">
+                            <div class="p-2.5 rounded-lg border border-slate-700 bg-slate-900 peer-checked:border-amber-400 peer-checked:bg-amber-500/20 text-center text-xs font-bold text-pink-300 transition">
+                                🌈 レインボーキラ
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="foilType" value="secret" class="peer hidden">
+                            <div class="p-2.5 rounded-lg border border-slate-700 bg-slate-900 peer-checked:border-amber-400 peer-checked:bg-amber-500/20 text-center text-xs font-bold text-amber-300 transition">
+                                👑 シークレット金枠
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- 追加エフェクトチェック＆色調補正 -->
+                    <div class="flex flex-wrap gap-4 pt-1">
+                        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                            <input type="checkbox" id="popOutGlow" checked class="rounded bg-slate-800 border-slate-600 text-amber-500">
+                            <span>枠飛び出し風オーラ・発光エフェクト</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                            <input type="checkbox" id="vignetteEffect" checked class="rounded bg-slate-800 border-slate-600 text-amber-500">
+                            <span>重厚ビネット（周辺減光）</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">コントラスト</span>
+                                <span id="contrastVal" class="font-mono text-slate-400">105%</span>
+                            </div>
+                            <input type="range" id="imgContrast" min="60" max="160" value="105" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">彩度</span>
+                                <span id="saturateVal" class="font-mono text-slate-400">110%</span>
+                            </div>
+                            <input type="range" id="imgSaturate" min="0" max="200" value="110" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 3: マナ・クレジット詳細 ================= -->
+            <div id="panel-detail" class="hidden space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">マナ数字（下部逆さま表記）</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="manaNumber" value="1" min="0" max="9" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+                            <span class="text-xs text-slate-400">※通常は「1」が逆さまに印字されます</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">コレクター番号</label>
+                        <input type="text" id="collectorNum" value="VR 3/60" placeholder="例: SR S1/S10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">イラストレーター名（Illus.）</label>
+                    <input type="text" id="illustrator" value="Orica Artist" placeholder="イラストレーター名" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 space-y-1.5">
+                    <div class="font-bold text-slate-300"><i class="fa-solid fa-shield-halved text-amber-400 mr-1.5"></i>ファンアート・著作権表記について</div>
+                    <p>生成されるカードの下部クレジットには、ファン制作物であることを明示するため自動的に <span class="text-amber-300 font-mono">ORICA MAKER / FAN ART</span> が印字されます。</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 右側：リアルタイムプレビュー (5カラム) -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-center sticky top-20">
+            <div class="w-full flex items-center justify-between mb-2 px-1">
+                <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    リアルタイム高解像度プレビュー (750×1050px)
+                </span>
+                <span class="text-[11px] text-slate-400"><i class="fa-solid fa-hand-pointer mr-1"></i>ドラッグで絵を移動</span>
+            </div>
+
+            <!-- カード描画ステージ -->
+            <div class="card-stage w-full max-w-[390px] sm:max-w-[420px] mx-auto flex justify-center">
+                <!-- 内部解像度 750 x 1050 (TCG標準比率 5:7) -->
+                <canvas id="cardCanvas" width="750" height="1050" class="w-full h-auto"></canvas>
+            </div>
+
+            <!-- プレビュー下部クイック操作バー -->
+            <div class="mt-4 flex items-center justify-center gap-3 w-full max-w-[420px]">
+                <button type="button" onclick="adjustZoom(-0.1)" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs" title="縮小">
+                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button type="button" onclick="resetImageTransform()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold">
+                    位置リセット
+                </button>
+                <button type="button" onclick="adjustZoom(0.1)" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs" title="拡大">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+                <button type="button" onclick="cycleFoil()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-xs font-bold">
+                    <i class="fa-solid fa-wand-sparkles mr-1"></i>ホイル切替
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * DM ORICA STUDIO - デュエル・マスターズ風オリカ生成エンジン
+         * HTML5 Canvas 2D API による高精細プロシージャルカードレンダリング
+         */
+
+        const canvas = document.getElementById('cardCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // カードの内部解像度（TCG標準 63mm x 88mm に近い 750 x 1050）
+        const CW = 750;
+        const CH = 1050;
+
+        // 文明カラー定義（メタリック＆重厚なグラデーション用）
+        const CIV_STYLES = {
+            fire: {
+                name: '火',
+                primary: '#dc2626',
+                secondary: '#7f1d1d',
+                light: '#fca5a5',
+                glow: '#ef4444',
+                dark: '#450a0a',
+                symbol: '🔥'
+            },
+            water: {
+                name: '水',
+                primary: '#0284c7',
+                secondary: '#0c4a6e',
+                light: '#7dd3fc',
+                glow: '#38bdf8',
+                dark: '#082f49',
+                symbol: '💧'
+            },
+            nature: {
+                name: '自然',
+                primary: '#16a34a',
+                secondary: '#14532d',
+                light: '#86efac',
+                glow: '#22c55e',
+                dark: '#052e16',
+                symbol: '🌿'
+            },
+            light: {
+                name: '光',
+                primary: '#eab308',
+                secondary: '#854d0e',
+                light: '#fef08a',
+                glow: '#facc15',
+                dark: '#422006',
+                symbol: '☀️'
+            },
+            dark: {
+                name: '闇',
+                primary: '#7e22ce',
+                secondary: '#3b0764',
+                light: '#d8b4fe',
+                glow: '#a855f7',
+                dark: '#1e0338',
+                symbol: '💀'
+            },
+            zero: {
+                name: 'ゼロ',
+                primary: '#94a3b8',
+                secondary: '#334155',
+                light: '#f8fafc',
+                glow: '#e2e8f0',
+                dark: '#0f172a',
+                symbol: '⚪'
+            }
+        };
+
+        // アプリケーション状態
+        const state = {
+            selectedCivs: ['fire'], // 選択中の文明配列
+            uploadedImage: null,    // ユーザーがアップロードしたImageオブジェクト
+            proceduralCanvas: null, // デフォルトのプロシージャル幻想イラスト
+            imgX: 0,
+            imgY: 0,
+            imgZoom: 1.0,
+            isDragging: false,
+            dragStartX: 0,
+            dragStartY: 0
+        };
+
+        // ==========================================
+        // 1. 初期デフォルト幻想イラストのプロシージャル生成
+        // ==========================================
+        function generateProceduralArt(civs = ['fire']) {
+            const off = document.createElement('canvas');
+            off.width = 750;
+            off.height = 750;
+            const octx = off.getContext('2d');
+
+            const mainCiv = CIV_STYLES[civs[0] || 'fire'];
+            const subCiv = CIV_STYLES[civs[1] || civs[0] || 'fire'];
+
+            // 背景の深淵グラデーション
+            const bgGrad = octx.createRadialGradient(375, 340, 40, 375, 375, 450);
+            bgGrad.addColorStop(0, mainCiv.light);
+            bgGrad.addColorStop(0.3, mainCiv.primary);
+            bgGrad.addColorStop(0.7, subCiv.secondary);
+            bgGrad.addColorStop(1, '#05070c');
+            octx.fillStyle = bgGrad;
+            octx.fillRect(0, 0, 750, 750);
+
+            // 魔法陣・幾何学エネルギーリング
+            octx.save();
+            octx.translate(375, 330);
+            for (let i = 0; i < 4; i++) {
+                octx.rotate(Math.PI / 6);
+                octx.strokeStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.25)' : 'rgba(251, 191, 36, 0.35)';
+                octx.lineWidth = 3 - i * 0.5;
+                octx.beginPath();
+                octx.arc(0, 0, 140 + i * 45, 0, Math.PI * 2);
+                octx.stroke();
+
+                // 六芒星風のポリゴン
+                octx.beginPath();
+                for (let j = 0; j < 6; j++) {
+                    const ang = (j * Math.PI * 2) / 6;
+                    const r = 180 + i * 25;
+                    const px = Math.cos(ang) * r;
+                    const py = Math.sin(ang) * r;
+                    if (j === 0) octx.moveTo(px, py);
+                    else octx.lineTo(px, py);
+                }
+                octx.closePath();
+                octx.stroke();
+            }
+            octx.restore();
+
+            // ドラゴンのシルエット＆エネルギー翼（プロシージャル表現）
+            octx.save();
+            octx.translate(375, 350);
+            // 翼のオーラ
+            const wingGrad = octx.createLinearGradient(-300, -200, 300, 200);
+            wingGrad.addColorStop(0, 'rgba(255,255,255,0.7)');
+            wingGrad.addColorStop(0.5, mainCiv.glow);
+            wingGrad.addColorStop(1, 'rgba(0,0,0,0.8)');
+
+            octx.fillStyle = wingGrad;
+            // 左翼
+            octx.beginPath();
+            octx.moveTo(-20, -20);
+            octx.quadraticCurveTo(-220, -240, -330, -80);
+            octx.quadraticCurveTo(-240, -60, -280, 40);
+            octx.quadraticCurveTo(-160, 0, -40, 50);
+            octx.closePath();
+            octx.fill();
+
+            // 右翼
+            octx.beginPath();
+            octx.moveTo(20, -20);
+            octx.quadraticCurveTo(220, -240, 330, -80);
+            octx.quadraticCurveTo(240, -60, 280, 40);
+            octx.quadraticCurveTo(160, 0, 40, 50);
+            octx.closePath();
+            octx.fill();
+
+            // コアの結晶体＆竜の頭部シルエット
+            octx.fillStyle = '#0f172a';
+            octx.strokeStyle = '#fef08a';
+            octx.lineWidth = 4;
+            octx.beginPath();
+            octx.moveTo(0, -150);
+            octx.lineTo(55, -40);
+            octx.lineTo(35, 110);
+            octx.lineTo(0, 160);
+            octx.lineTo(-35, 110);
+            octx.lineTo(-55, -40);
+            octx.closePath();
+            octx.fill();
+            octx.stroke();
+
+            // 輝く瞳（ツインアイ）
+            octx.fillStyle = '#ffffff';
+            octx.shadowColor = '#fbbf24';
+            octx.shadowBlur = 20;
+            octx.beginPath();
+            octx.moveTo(-25, -55);
+            octx.lineTo(-8, -45);
+            octx.lineTo(-22, -40);
+            octx.closePath();
+            octx.fill();
+
+            octx.beginPath();
+            octx.moveTo(25, -55);
+            octx.lineTo(8, -45);
+            octx.lineTo(22, -40);
+            octx.closePath();
+            octx.fill();
+            octx.restore();
+
+            // 火花・光の粒子パーティクル
+            for (let i = 0; i < 90; i++) {
+                const px = Math.random() * 750;
+                const py = Math.random() * 750;
+                const radius = Math.random() * 4 + 1;
+                octx.fillStyle = i % 3 === 0 ? '#ffffff' : mainCiv.light;
+                octx.globalAlpha = Math.random() * 0.8 + 0.2;
+                octx.beginPath();
+                octx.arc(px, py, radius, 0, Math.PI * 2);
+                octx.fill();
+            }
+            octx.globalAlpha = 1.0;
+
+            state.proceduralCanvas = off;
+        }
+
+        // ==========================================
+        // 2. ユーティリティ描画関数（角丸・テキスト折り返し・文明シンボル）
+        // ==========================================
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        // 日本語対応テキスト自動折り返し描画
+        function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 12) {
+            const paragraphs = text.split('\n');
+            let currentY = y;
+            let lineCount = 0;
+
+            for (let p = 0; p < paragraphs.length; p++) {
+                const chars = paragraphs[p].split('');
+                let line = '';
+
+                for (let n = 0; n < chars.length; n++) {
+                    const testLine = line + chars[n];
+                    const metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxWidth && n > 0) {
+                        ctx.fillText(line, x, currentY);
+                        line = chars[n];
+                        currentY += lineHeight;
+                        lineCount++;
+                        if (lineCount >= maxLines) return currentY;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, x, currentY);
+                currentY += lineHeight;
+                lineCount++;
+                if (lineCount >= maxLines) return currentY;
+            }
+            return currentY;
+        }
+
+        // 文明ごとの幾何学エンブレム描画（コストエンブレム背景や透かし用）
+        function drawCivEmblem(ctx, civKey, cx, cy, radius) {
+            const style = CIV_STYLES[civKey] || CIV_STYLES.fire;
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // 外周リング
+            const grad = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius);
+            grad.addColorStop(0, style.light);
+            grad.addColorStop(0.6, style.primary);
+            grad.addColorStop(1, style.dark);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 文明別の内部シンボル
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.beginPath();
+            if (civKey === 'fire') {
+                // 炎のトライアングル・スパイク
+                ctx.moveTo(0, -radius * 0.65);
+                ctx.lineTo(radius * 0.45, radius * 0.45);
+                ctx.lineTo(0, radius * 0.2);
+                ctx.lineTo(-radius * 0.45, radius * 0.45);
+            } else if (civKey === 'water') {
+                // 水滴・クリスタル
+                ctx.moveTo(0, -radius * 0.65);
+                ctx.quadraticCurveTo(radius * 0.55, radius * 0.1, 0, radius * 0.6);
+                ctx.quadraticCurveTo(-radius * 0.55, radius * 0.1, 0, -radius * 0.65);
+            } else if (civKey === 'nature') {
+                // リーフ・菱形
+                ctx.moveTo(0, -radius * 0.65);
+                ctx.lineTo(radius * 0.5, 0);
+                ctx.lineTo(0, radius * 0.65);
+                ctx.lineTo(-radius * 0.5, 0);
+            } else if (civKey === 'light') {
+                // 太陽の8芒星
+                for (let i = 0; i < 8; i++) {
+                    const r = i % 2 === 0 ? radius * 0.68 : radius * 0.28;
+                    const a = (i * Math.PI) / 4;
+                    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                }
+            } else if (civKey === 'dark') {
+                // 三日月・スカル風クレセント
+                ctx.arc(0, 0, radius * 0.55, 0.2 * Math.PI, 1.8 * Math.PI);
+                ctx.arc(radius * 0.2, 0, radius * 0.4, 1.8 * Math.PI, 0.2 * Math.PI, true);
+            } else {
+                // ゼロ文明：二重円
+                ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 3. メイン描画エンジン（renderCard）
+        // ==========================================
+        function renderCard() {
+            const civs = state.selectedCivs.length > 0 ? state.selectedCivs : ['fire'];
+            const isMulticolor = civs.length >= 2;
+            const cardType = document.getElementById('cardType').value;
+            const rarity = document.getElementById('rarity').value;
+            const costVal = document.getElementById('infinityCost').checked ? '∞' : document.getElementById('cost').value;
+            const cardName = document.getElementById('cardName').value || 'カード名未設定';
+            const race = document.getElementById('race').value;
+            const power = document.getElementById('power').value;
+            const powerPlus = document.getElementById('powerPlus').checked;
+            const abilityText = document.getElementById('abilityText').value;
+            const flavorText = document.getElementById('flavorText').value;
+            const manaNumber = document.getElementById('manaNumber').value;
+            const collectorNum = document.getElementById('collectorNum').value;
+            const illustrator = document.getElementById('illustrator').value;
+
+            const foilType = document.querySelector('input[name="foilType"]:checked').value;
+            const popOutGlow = document.getElementById('popOutGlow').checked;
+            const vignetteEffect = document.getElementById('vignetteEffect').checked;
+            const contrast = document.getElementById('imgContrast').value;
+            const saturate = document.getElementById('imgSaturate').value;
+
+            ctx.clearRect(0, 0, CW, CH);
+
+            // ------------------------------------------
+            // A. 外枠（ブラックボーダー＆文明メタリックフレーム）
+            // ------------------------------------------
+            // 最外周の黒枠
+            ctx.fillStyle = '#090b10';
+            roundRectPath(ctx, 0, 0, CW, CH, 34);
+            ctx.fill();
+
+            // 文明フレームのグラデーション生成
+            const frameGrad = ctx.createLinearGradient(0, 0, CW, CH);
+            if (foilType === 'secret') {
+                // シークレット風ゴールド＆ブラック枠
+                frameGrad.addColorStop(0, '#fef08a');
+                frameGrad.addColorStop(0.25, '#ca8a04');
+                frameGrad.addColorStop(0.5, '#fef9c3');
+                frameGrad.addColorStop(0.75, '#a16207');
+                frameGrad.addColorStop(1, '#fde047');
+            } else if (!isMulticolor) {
+                const c = CIV_STYLES[civs[0]];
+                frameGrad.addColorStop(0, c.light);
+                frameGrad.addColorStop(0.25, c.primary);
+                frameGrad.addColorStop(0.5, c.secondary);
+                frameGrad.addColorStop(0.75, c.primary);
+                frameGrad.addColorStop(1, c.light);
+            } else {
+                // 多色（レインボー）フレーム：選択された文明色を均等配置
+                civs.forEach((civKey, idx) => {
+                    const stop = idx / (civs.length - 1);
+                    frameGrad.addColorStop(stop, CIV_STYLES[civKey].primary);
+                });
+            }
+
+            // メインフレーム本体
+            ctx.fillStyle = frameGrad;
+            roundRectPath(ctx, 22, 22, CW - 44, CH - 44, 24);
+            ctx.fill();
+
+            // フレームの立体ベベル（内側の光沢線）
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 3;
+            roundRectPath(ctx, 25, 25, CW - 50, CH - 50, 22);
+            ctx.stroke();
+
+            // 多色の場合のレインボーオーラ装飾ライン
+            if (isMulticolor) {
+                const rainbowGrad = ctx.createLinearGradient(22, 0, CW - 22, 0);
+                rainbowGrad.addColorStop(0, '#ef4444');
+                rainbowGrad.addColorStop(0.25, '#eab308');
+                rainbowGrad.addColorStop(0.5, '#22c55e');
+                rainbowGrad.addColorStop(0.75, '#38bdf8');
+                rainbowGrad.addColorStop(1, '#a855f7');
+                ctx.strokeStyle = rainbowGrad;
+                ctx.lineWidth = 6;
+                roundRectPath(ctx, 29, 29, CW - 58, CH - 58, 20);
+                ctx.stroke();
+            }
+
+            // ------------------------------------------
+            // B. イラスト描画エリア（アートウィンドウ）
+            // ------------------------------------------
+            // 呪文とクリーチャーでイラスト枠の形状を微調整
+            const artX = 44;
+            const artY = 98;
+            const artW = CW - 88;
+            const artH = cardType === 'SPELL' ? 500 : 535;
+
+            ctx.save();
+            // イラスト枠のクリッピングパス
+            if (cardType === 'SPELL') {
+                // 呪文は少し丸みを帯びた紋章風ウィンドウ
+                roundRectPath(ctx, artX, artY, artW, artH, 42);
+            } else {
+                // クリーチャー系は重厚な角切りフレーム
+                ctx.beginPath();
+                ctx.moveTo(artX + 16, artY);
+                ctx.lineTo(artX + artW - 16, artY);
+                ctx.lineTo(artX + artW, artY + 16);
+                ctx.lineTo(artX + artW, artY + artH - 16);
+                ctx.lineTo(artX + artW - 16, artY + artH);
+                ctx.lineTo(artX + 16, artY + artH);
+                ctx.lineTo(artX, artY + artH - 16);
+                ctx.lineTo(artX, artY + 16);
+                ctx.closePath();
+            }
+            ctx.clip();
+
+            // 背景ベース色
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(artX, artY, artW, artH);
+
+            // フィルター適用（コントラスト・彩度）
+            ctx.filter = `contrast(${contrast}%) saturate(${saturate}%)`;
+
+            // イラストソースの選択（アップロード画像 or プロシージャルイラスト）
+            const imgSource = state.uploadedImage || state.proceduralCanvas;
+            if (imgSource) {
+                const srcW = imgSource.width;
+                const srcH = imgSource.height;
+                // アート枠をカバーする基準スケール計算
+                const baseScale = Math.max(artW / srcW, artH / srcH);
+                const finalScale = baseScale * state.imgZoom;
+                const drawW = srcW * finalScale;
+                const drawH = srcH * finalScale;
+                const drawX = artX + (artW - drawW) / 2 + Number(state.imgX);
+                const drawY = artY + (artH - drawH) / 2 + Number(state.imgY);
+
+                ctx.drawImage(imgSource, drawX, drawY, drawW, drawH);
+            }
+            ctx.filter = 'none';
+
+            // ビネット（周辺減光）効果
+            if (vignetteEffect) {
+                const vig = ctx.createRadialGradient(
+                    artX + artW / 2, artY + artH / 2, artW * 0.28,
+                    artX + artW / 2, artY + artH / 2, artW * 0.72
+                );
+                vig.addColorStop(0, 'rgba(0,0,0,0)');
+                vig.addColorStop(1, 'rgba(0,0,0,0.65)');
+                ctx.fillStyle = vig;
+                ctx.fillRect(artX, artY, artW, artH);
+            }
+
+            // ------------------------------------------
+            // C. ホイル（キラ）加工エフェクト（イラスト上）
+            // ------------------------------------------
+            if (foilType !== 'none') {
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+
+                if (foilType === 'normal') {
+                    // 斜めのメタリック光沢＆微細プリズムライン
+                    const foilGrad = ctx.createLinearGradient(artX, artY, artX + artW, artY + artH);
+                    foilGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
+                    foilGrad.addColorStop(0.3, 'rgba(186,230,253,0.32)');
+                    foilGrad.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+                    foilGrad.addColorStop(0.7, 'rgba(253,224,71,0.28)');
+                    foilGrad.addColorStop(1, 'rgba(255,255,255,0.05)');
+                    ctx.fillStyle = foilGrad;
+                    ctx.fillRect(artX, artY, artW, artH);
+
+                    // 斜めヘアライン光沢
+                    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+                    ctx.lineWidth = 2;
+                    for (let i = -artH; i < artW; i += 14) {
+                        ctx.beginPath();
+                        ctx.moveTo(artX + i, artY);
+                        ctx.lineTo(artX + i + artH, artY + artH);
+                        ctx.stroke();
+                    }
+                } else if (foilType === 'rainbow') {
+                    // レインボーホログラム＆スターダスト粒子
+                    const rbGrad = ctx.createLinearGradient(artX, artY + artH, artX + artW, artY);
+                    rbGrad.addColorStop(0, 'rgba(239, 68, 68, 0.35)');
+                    rbGrad.addColorStop(0.25, 'rgba(234, 179, 8, 0.35)');
+                    rbGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.35)');
+                    rbGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.4)');
+                    rbGrad.addColorStop(1, 'rgba(168, 85, 247, 0.4)');
+                    ctx.fillStyle = rbGrad;
+                    ctx.fillRect(artX, artY, artW, artH);
+
+                    // ホログラムの幾何学ダイヤパターン
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+                    ctx.lineWidth = 1.5;
+                    const step = 45;
+                    for (let gx = artX; gx < artX + artW; gx += step) {
+                        for (let gy = artY; gy < artY + artH; gy += step) {
+                            ctx.strokeRect(gx, gy, step, step);
+                        }
+                    }
+                } else if (foilType === 'secret') {
+                    // シークレットゴールド箔押し風輝き
+                    const secGrad = ctx.createRadialGradient(
+                        artX + artW * 0.5, artY + artH * 0.4, 20,
+                        artX + artW * 0.5, artY + artH * 0.5, artW * 0.8
+                    );
+                    secGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+                    secGrad.addColorStop(0.5, 'rgba(234, 179, 8, 0.25)');
+                    secGrad.addColorStop(1, 'rgba(161, 98, 7, 0.1)');
+                    ctx.fillStyle = secGrad;
+                    ctx.fillRect(artX, artY, artW, artH);
+                }
+
+                // キラキラの十字星エフェクト（固定シード風配置）
+                const sparkles = [
+                    [0.2, 0.25, 16], [0.78, 0.2, 22], [0.85, 0.65, 14],
+                    [0.18, 0.72, 20], [0.52, 0.15, 18], [0.65, 0.8, 15]
+                ];
+                sparkles.forEach(([rx, ry, size]) => {
+                    const sx = artX + artW * rx;
+                    const sy = artY + artH * ry;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy - size);
+                    ctx.quadraticCurveTo(sx, sy, sx + size, sy);
+                    ctx.quadraticCurveTo(sx, sy, sx, sy + size);
+                    ctx.quadraticCurveTo(sx, sy, sx - size, sy);
+                    ctx.quadraticCurveTo(sx, sy, sx, sy - size);
+                    ctx.fill();
+                });
+
+                ctx.restore();
+            }
+
+            ctx.restore(); // アートクリッピング解除
+
+            // 枠飛び出し風発光オーラ（アート枠の縁に光彩）
+            if (popOutGlow) {
+                ctx.save();
+                ctx.shadowColor = isMulticolor ? '#fde047' : CIV_STYLES[civs[0]].glow;
+                ctx.shadowBlur = 22;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 4;
+                roundRectPath(ctx, artX, artY, artW, artH, cardType === 'SPELL' ? 42 : 14);
+                ctx.stroke();
+                ctx.restore();
+            } else {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 4;
+                roundRectPath(ctx, artX, artY, artW, artH, cardType === 'SPELL' ? 42 : 14);
+                ctx.stroke();
+            }
+
+            // ------------------------------------------
+            // D. 上部ヘッダー（コストエンブレム & カード名バー & カードタイプ）
+            // ------------------------------------------
+            // カード名プレート
+            const nameBarX = 115;
+            const nameBarY = 38;
+            const nameBarW = CW - 155;
+            const nameBarH = 54;
+
+            const nameGrad = ctx.createLinearGradient(nameBarX, nameBarY, nameBarX, nameBarY + nameBarH);
+            nameGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+            nameGrad.addColorStop(1, 'rgba(2, 6, 23, 0.96)');
+            ctx.fillStyle = nameGrad;
+            roundRectPath(ctx, nameBarX, nameBarY, nameBarW, nameBarH, 12);
+            ctx.fill();
+
+            ctx.strokeStyle = foilType === 'secret' ? '#fde047' : 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 2.5;
+            roundRectPath(ctx, nameBarX, nameBarY, nameBarW, nameBarH, 12);
+            ctx.stroke();
+
+            // カード名テキスト描画（長さに合わせて自動縮小）
+            ctx.save();
+            ctx.fillStyle = foilType === 'secret' ? '#fef08a' : '#ffffff';
+            let nameFontSize = 30;
+            ctx.font = `900 ${nameFontSize}px "Noto Serif JP", serif`;
+            const maxNameW = nameBarW - 36;
+            while (ctx.measureText(cardName).width > maxNameW && nameFontSize > 16) {
+                nameFontSize -= 1;
+                ctx.font = `900 ${nameFontSize}px "Noto Serif JP", serif`;
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+            ctx.shadowBlur = 4;
+            ctx.fillText(cardName, nameBarX + nameBarW / 2 + 8, nameBarY + nameBarH / 2 + 2);
+            ctx.restore();
+
+            // 左上マナコストエンブレム（多色なら分割描画）
+            const costCx = 78;
+            const costCy = 68;
+            const costR = 44;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 4;
+
+            if (!isMulticolor) {
+                drawCivEmblem(ctx, civs[0], costCx, costCy, costR);
+            } else {
+                // 多色コストエンブレム（扇形分割）
+                const sliceAngle = (Math.PI * 2) / civs.length;
+                civs.forEach((cKey, i) => {
+                    ctx.beginPath();
+                    ctx.moveTo(costCx, costCy);
+                    ctx.arc(costCx, costCy, costR, -Math.PI / 2 + i * sliceAngle, -Math.PI / 2 + (i + 1) * sliceAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = CIV_STYLES[cKey].primary;
+                    ctx.fill();
+                });
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(costCx, costCy, costR, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // コスト数字
+            ctx.save();
+            ctx.font = '900 46px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = '#090b10';
+            ctx.strokeText(costVal, costCx, costCy + 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(costVal, costCx, costCy + 3);
+            ctx.restore();
+
+            // 進化クリーチャーの場合はコスト下に「進化」バッジ表示
+            if (cardType === 'EVOLUTION') {
+                ctx.save();
+                ctx.fillStyle = '#b91c1c';
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 2;
+                roundRectPath(ctx, costCx - 32, costCy + 36, 64, 22, 6);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 13px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('進 化', costCx, costCy + 47);
+                ctx.restore();
+            }
+
+            // ------------------------------------------
+            // E. 種族バー（イラスト下部とテキストボックスの境界）
+            // ------------------------------------------
+            const raceBarY = cardType === 'SPELL' ? 585 : 620;
+            const raceBarH = 36;
+            const raceBarW = CW - 140;
+            const raceBarX = 70;
+
+            // 種族がある、または呪文等のタイプ表示がある場合
+            const typeLabelMap = {
+                CREATURE: '',
+                EVOLUTION: '進化クリーチャー',
+                SPELL: '呪文',
+                CROSSGEAR: 'クロスギア',
+                CASTLE: '城',
+                FIELD: 'フィールド',
+                TAMASEED: 'タマシード'
+            };
+            const displayRace = race.trim() ? race : typeLabelMap[cardType];
+
+            if (displayRace) {
+                ctx.save();
+                const raceGrad = ctx.createLinearGradient(raceBarX, raceBarY, raceBarX + raceBarW, raceBarY);
+                raceGrad.addColorStop(0, 'rgba(15, 23, 42, 0.95)');
+                raceGrad.addColorStop(0.5, 'rgba(30, 41, 59, 0.98)');
+                raceGrad.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+                ctx.fillStyle = raceGrad;
+                roundRectPath(ctx, raceBarX, raceBarY, raceBarW, raceBarH, 18);
+                ctx.fill();
+
+                ctx.strokeStyle = foilType === 'secret' ? '#facc15' : 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = 2;
+                roundRectPath(ctx, raceBarX, raceBarY, raceBarW, raceBarH, 18);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 18px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(displayRace, CW / 2, raceBarY + raceBarH / 2 + 1);
+                ctx.restore();
+            }
+
+            // ------------------------------------------
+            // F. 能力テキスト＆フレーバーテキストボックス
+            // ------------------------------------------
+            const boxX = 48;
+            const boxY = raceBarY + (displayRace ? 42 : 14);
+            const boxW = CW - 96;
+            const boxH = 975 - boxY;
+
+            ctx.save();
+            // 半透明の羊皮紙・メタリックダークプレート
+            const boxGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+            boxGrad.addColorStop(0, 'rgba(248, 250, 252, 0.92)');
+            boxGrad.addColorStop(1, 'rgba(226, 232, 240, 0.95)');
+            ctx.fillStyle = boxGrad;
+            roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+            ctx.fill();
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            roundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+            ctx.stroke();
+
+            // 背景の文明透かしシンボル
+            ctx.globalAlpha = 0.08;
+            drawCivEmblem(ctx, civs[0], boxX + boxW / 2, boxY + boxH / 2, 110);
+            ctx.globalAlpha = 1.0;
+
+            // 能力テキスト描画
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 20px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            const afterAbilityY = drawWrappedText(ctx, abilityText, boxX + 20, boxY + 18, boxW - 40, 27, 9);
+
+            // フレーバーテキスト描画（下部）
+            if (flavorText.trim()) {
+                const flavorStartY = Math.max(afterAbilityY + 8, boxY + boxH - 68);
+                // 区切り線
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(boxX + 24, flavorStartY - 6);
+                ctx.lineTo(boxX + boxW - 24, flavorStartY - 6);
+                ctx.stroke();
+
+                ctx.fillStyle = '#334155';
+                ctx.font = 'italic 600 16px "Noto Serif JP", serif';
+                drawWrappedText(ctx, flavorText, boxX + 22, flavorStartY, boxW - 44, 21, 3);
+            }
+            ctx.restore();
+
+            // ------------------------------------------
+            // G. 左下パワープレート（クリーチャー・進化クリーチャーのみ）
+            // ------------------------------------------
+            if (cardType === 'CREATURE' || cardType === 'EVOLUTION') {
+                const pwrX = 36;
+                const pwrY = 945;
+                const pwrW = 240;
+                const pwrH = 52;
+
+                ctx.save();
+                // 重厚な金属プレート
+                const pwrGrad = ctx.createLinearGradient(pwrX, pwrY, pwrX, pwrY + pwrH);
+                pwrGrad.addColorStop(0, '#1e293b');
+                pwrGrad.addColorStop(0.5, '#090d16');
+                pwrGrad.addColorStop(1, '#020617');
+                ctx.fillStyle = pwrGrad;
+
+                ctx.beginPath();
+                ctx.moveTo(pwrX, pwrY);
+                ctx.lineTo(pwrX + pwrW - 18, pwrY);
+                ctx.lineTo(pwrX + pwrW, pwrY + pwrH / 2);
+                ctx.lineTo(pwrX + pwrW - 18, pwrY + pwrH);
+                ctx.lineTo(pwrX, pwrY + pwrH);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = foilType === 'secret' ? '#fde047' : '#cbd5e1';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // POWER ラベル
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '900 11px "Cinzel", serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('POWER', pwrX + 14, pwrY + 15);
+
+                // パワー数値
+                const powerText = power + (powerPlus ? '+' : '');
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 32px "Cinzel", serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(powerText, pwrX + pwrW / 2 + 6, pwrY + pwrH / 2 + 5);
+                ctx.restore();
+            }
+
+            // ------------------------------------------
+            // H. 右下レアリティバッジ & 中央下部逆さまマナ数字 & クレジット
+            // ------------------------------------------
+            // レアリティバッジ（右下）
+            const rarX = CW - 85;
+            const rarY = 972;
+            ctx.save();
+            const rarGrad = ctx.createRadialGradient(rarX, rarY, 4, rarX, rarY, 28);
+            if (['VIC', 'LEG', 'KGM', 'OR'].includes(rarity)) {
+                rarGrad.addColorStop(0, '#fef08a');
+                rarGrad.addColorStop(0.6, '#d97706');
+                rarGrad.addColorStop(1, '#78350f');
+            } else if (['VR', 'SR'].includes(rarity)) {
+                rarGrad.addColorStop(0, '#e2e8f0');
+                rarGrad.addColorStop(0.6, '#475569');
+                rarGrad.addColorStop(1, '#0f172a');
+            } else {
+                rarGrad.addColorStop(0, '#334155');
+                rarGrad.addColorStop(1, '#090b10');
+            }
+            ctx.fillStyle = rarGrad;
+            ctx.beginPath();
+            ctx.arc(rarX, rarY, 24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 15px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(rarity, rarX, rarY + 1);
+            ctx.restore();
+
+            // 中央下部：逆さまになったマナ数字（マナゾーンに置いた時に読める仕様）
+            ctx.save();
+            ctx.translate(CW / 2, 1004);
+            ctx.rotate(Math.PI); // 180度回転
+
+            // マナ数字の円形台座
+            ctx.fillStyle = '#090b10';
+            ctx.beginPath();
+            ctx.arc(0, 0, 21, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 24px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(manaNumber, 0, 2);
+            ctx.restore();
+
+            // 最下部クレジット表記（著作権保護明記）
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.font = '700 12px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${collectorNum}   Illus. ${illustrator}`, 45, 1036);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText('ORICA MAKER / FAN ART', CW - 45, 1036);
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 4. UIイベント・インタラクション制御
+        // ==========================================
+
+        // タブ切り替え
+        function switchTab(tabName) {
+            ['basic', 'image', 'detail'].forEach(t => {
+                document.getElementById(`panel-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
+                btn.classList.add('bg-slate-800', 'text-slate-400', 'border-transparent');
+            });
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-slate-800', 'text-slate-400', 'border-transparent');
+            activeBtn.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/50');
+        }
+
+        // 文明ボタンのトグル処理（複数選択対応）
+        document.querySelectorAll('.civ-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const civ = btn.dataset.civ;
+                const idx = state.selectedCivs.indexOf(civ);
+
+                if (idx > -1) {
+                    // 最低1つは選択状態を維持
+                    if (state.selectedCivs.length > 1) {
+                        state.selectedCivs.splice(idx, 1);
+                    }
+                } else {
+                    state.selectedCivs.push(civ);
+                }
+                updateCivButtonsUI();
+                if (!state.uploadedImage) {
+                    generateProceduralArt(state.selectedCivs);
+                }
+                renderCard();
+            });
+        });
+
+        function updateCivButtonsUI() {
+            document.querySelectorAll('.civ-btn').forEach(btn => {
+                const civ = btn.dataset.civ;
+                if (state.selectedCivs.includes(civ)) {
+                    btn.classList.add('active');
+                    btn.classList.remove('opacity-60');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            const names = state.selectedCivs.map(c => CIV_STYLES[c].name).join('・');
+            const badge = document.getElementById('civCountBadge');
+            if (state.selectedCivs.length === 1) {
+                badge.textContent = `単色（${names}）`;
+                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold';
+            } else {
+                badge.textContent = `🌈 多色レインボー（${state.selectedCivs.length}色：${names}）`;
+                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-gradient-to-r from-red-600 via-emerald-600 to-purple-600 text-white font-bold';
+            }
+        }
+
+        // カードタイプ変更時のパワー欄表示制御
+        document.getElementById('cardType').addEventListener('change', (e) => {
+            const val = e.target.value;
+            const powerSec = document.getElementById('powerSection');
+            if (val === 'CREATURE' || val === 'EVOLUTION') {
+                powerSec.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                powerSec.classList.add('opacity-40', 'pointer-events-none');
+            }
+            renderCard();
+        });
+
+        // キーワード能力ワンクリック挿入
+        function insertKeyword(text) {
+            const textarea = document.getElementById('abilityText');
+            const current = textarea.value;
+            textarea.value = current ? `${current}\n${text}` : text;
+            renderCard();
+            showToast('キーワード能力を挿入しました');
+        }
+
+        // パワープリセットボタン
+        function setPowerPreset(val) {
+            document.getElementById('power').value = val;
+            renderCard();
+        }
+
+        // 全フォーム入力要素にリアルタイム再描画リスナーを登録
+        const inputIds = [
+            'cardType', 'rarity', 'cost', 'infinityCost', 'cardName', 'race',
+            'power', 'powerPlus', 'abilityText', 'flavorText',
+            'manaNumber', 'collectorNum', 'illustrator',
+            'popOutGlow', 'vignetteEffect'
+        ];
+        inputIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', renderCard);
+                el.addEventListener('change', renderCard);
+            }
+        });
+
+        document.querySelectorAll('input[name="foilType"]').forEach(radio => {
+            radio.addEventListener('change', renderCard);
+        });
+
+        // スライダー連動
+        document.getElementById('imgZoom').addEventListener('input', (e) => {
+            state.imgZoom = parseFloat(e.target.value);
+            document.getElementById('zoomVal').textContent = `${Math.round(state.imgZoom * 100)}%`;
+            renderCard();
+        });
+        document.getElementById('imgX').addEventListener('input', (e) => {
+            state.imgX = parseInt(e.target.value, 10);
+            document.getElementById('posXVal').textContent = state.imgX;
+            renderCard();
+        });
+        document.getElementById('imgY').addEventListener('input', (e) => {
+            state.imgY = parseInt(e.target.value, 10);
+            document.getElementById('posYVal').textContent = state.imgY;
+            renderCard();
+        });
+        document.getElementById('imgContrast').addEventListener('input', (e) => {
+            document.getElementById('contrastVal').textContent = `${e.target.value}%`;
+            renderCard();
+        });
+        document.getElementById('imgSaturate').addEventListener('input', (e) => {
+            document.getElementById('saturateVal').textContent = `${e.target.value}%`;
+            renderCard();
+        });
+
+        // クイックズーム＆ホイル切替
+        function adjustZoom(delta) {
+            const newZoom = Math.min(3.0, Math.max(0.3, state.imgZoom + delta));
+            state.imgZoom = Number(newZoom.toFixed(2));
+            document.getElementById('imgZoom').value = state.imgZoom;
+            document.getElementById('zoomVal').textContent = `${Math.round(state.imgZoom * 100)}%`;
+            renderCard();
+        }
+
+        function cycleFoil() {
+            const order = ['none', 'normal', 'rainbow', 'secret'];
+            const labels = { none: 'なし', normal: 'ノーマルホイル', rainbow: 'レインボーキラ', secret: 'シークレット金枠' };
+            const current = document.querySelector('input[name="foilType"]:checked').value;
+            const next = order[(order.indexOf(current) + 1) % order.length];
+            document.querySelector(`input[name="foilType"][value="${next}"]`).checked = true;
+            renderCard();
+            showToast(`ホイル加工：${labels[next]}`);
+        }
+
+        function resetImageTransform() {
+            state.imgZoom = 1.0;
+            state.imgX = 0;
+            state.imgY = 0;
+            document.getElementById('imgZoom').value = 1.0;
+            document.getElementById('imgX').value = 0;
+            document.getElementById('imgY').value = 0;
+            document.getElementById('zoomVal').textContent = '100%';
+            document.getElementById('posXVal').textContent = '0';
+            document.getElementById('posYVal').textContent = '0';
+            renderCard();
+        }
+
+        function resetToProceduralArt() {
+            state.uploadedImage = null;
+            document.getElementById('imageUpload').value = '';
+            generateProceduralArt(state.selectedCivs);
+            resetImageTransform();
+            showToast('デフォルト幻想イラストに戻しました');
+        }
+
+        // ローカル画像アップロード処理
+        document.getElementById('imageUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.uploadedImage = img;
+                    resetImageTransform();
+                    renderCard();
+                    showToast('イラストを読み込みました！ドラッグで位置調整できます');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // キャンバス上でのマウス＆タッチドラッグによるイラスト位置移動
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = CW / rect.width;
+            const scaleY = CH / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            state.isDragging = true;
+            const pos = getPointerPos(e);
+            state.dragStartX = pos.x - state.imgX;
+            state.dragStartY = pos.y - state.imgY;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!state.isDragging) return;
+            const pos = getPointerPos(e);
+            state.imgX = Math.max(-400, Math.min(400, Math.round(pos.x - state.dragStartX)));
+            state.imgY = Math.max(-400, Math.min(400, Math.round(pos.y - state.dragStartY)));
+            document.getElementById('imgX').value = state.imgX;
+            document.getElementById('imgY').value = state.imgY;
+            document.getElementById('posXVal').textContent = state.imgX;
+            document.getElementById('posYVal').textContent = state.imgY;
+            renderCard();
+        });
+        window.addEventListener('mouseup', () => {
+            state.isDragging = false;
+        });
+
+        // タッチ操作対応
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                state.isDragging = true;
+                const pos = getPointerPos(e);
+                state.dragStartX = pos.x - state.imgX;
+                state.dragStartY = pos.y - state.imgY;
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            if (!state.isDragging || e.touches.length !== 1) return;
+            const pos = getPointerPos(e);
+            state.imgX = Math.max(-400, Math.min(400, Math.round(pos.x - state.dragStartX)));
+            state.imgY = Math.max(-400, Math.min(400, Math.round(pos.y - state.dragStartY)));
+            document.getElementById('imgX').value = state.imgX;
+            document.getElementById('imgY').value = state.imgY;
+            document.getElementById('posXVal').textContent = state.imgX;
+            document.getElementById('posYVal').textContent = state.imgY;
+            renderCard();
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => {
+            state.isDragging = false;
+        });
+
+        // ==========================================
+        // 5. プリセットサンプル読み込み＆PNGダウンロード
+        // ==========================================
+        const presetMenuBtn = document.getElementById('presetMenuBtn');
+        const presetDropdown = document.getElementById('presetDropdown');
+        presetMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            presetDropdown.classList.toggle('hidden');
+        });
+        window.addEventListener('click', () => {
+            presetDropdown.classList.add('hidden');
+        });
+
+        function loadPreset(key) {
+            const presets = {
+                bolmeteus: {
+                    cardType: 'CREATURE',
+                    rarity: 'VR',
+                    cost: 7,
+                    infinity: false,
+                    civs: ['fire'],
+                    cardName: 'ボルメテウス・蒼炎・ドラゴン',
+                    race: 'アーマード・ドラゴン',
+                    power: '7000',
+                    powerPlus: false,
+                    ability: '■スピードアタッカー\n■W・ブレイカー（このクリーチャーはシールドを2つブレイクする）\n■このクリーチャーがシールドをブレイクする時、相手はそのシールドを手札に加えるかわりに自身の墓地に置く。',
+                    flavor: '蒼き炎を纏いし伝説の竜が咆哮する時、いかなる防壁も灰燼へと帰す。',
+                    foil: 'normal',
+                    collector: 'VR 3/60'
+                },
+                rainbow_king: {
+                    cardType: 'CREATURE',
+                    rarity: 'KGM',
+                    cost: 10,
+                    infinity: false,
+                    civs: ['fire', 'water', 'nature', 'light', 'dark'],
+                    cardName: '終焉の五文明覇王 カイザー・オムニバス',
+                    race: 'キング・コマンド・ドラゴン / ディスペクター',
+                    power: '25000',
+                    powerPlus: true,
+                    ability: '■EXライフ（このクリーチャーを出す時、自分の山札の上から1枚目をシールド化する）\n■ワールド・ブレイカー\n■このクリーチャーが出た時、相手のクリーチャーをすべて破壊し、自分はカードを5枚引く。',
+                    flavor: '五つの太陽が交わる時、世界の理は書き換えられる。',
+                    foil: 'rainbow',
+                    collector: 'KGM KM1/KM3'
+                },
+                trigger_spell: {
+                    cardType: 'SPELL',
+                    rarity: 'R',
+                    cost: 5,
+                    infinity: false,
+                    civs: ['water', 'dark'],
+                    cardName: '深淵なる蒼黒の転生門',
+                    race: '',
+                    power: '',
+                    powerPlus: false,
+                    ability: '■S・トリガー（このカードをシールドゾーンから手札に加える時、コストを支払わずにすぐ唱えてもよい）\n■カードを2枚引く。その後、相手の手札を2枚見ないで選び、捨てさせる。',
+                    flavor: '知識の海と忘却の闇が交錯する境界に、魂を導く門が現れる。',
+                    foil: 'normal',
+                    collector: 'R 18/74'
+                },
+                zero_zenith: {
+                    cardType: 'CREATURE',
+                    rarity: 'OR',
+                    cost: 12,
+                    infinity: false,
+                    civs: ['zero'],
+                    cardName: '「無」の頂点 ゼロ・インフィニティ',
+                    race: 'ゼニス / アンノウン',
+                    power: '19000',
+                    powerPlus: false,
+                    ability: '■エターナル・Ω（このクリーチャーがバトルゾーンを離れる時、かわりに手札に戻す）\n■T・ブレイカー\n■このクリーチャーが召喚によって出た時、相手のマナゾーンにあるカードをすべて持ち主の山札に加えてシャッフルする。',
+                    flavor: '色を持たぬ純白の虚無は、あらゆる色彩を飲み込み無へと還す。',
+                    foil: 'secret',
+                    collector: 'OR OR1/OR2'
+                }
+            };
+
+            const p = presets[key];
+            if (!p) return;
+
+            document.getElementById('cardType').value = p.cardType;
+            document.getElementById('rarity').value = p.rarity;
+            document.getElementById('cost').value = p.cost;
+            document.getElementById('infinityCost').checked = p.infinity;
+            state.selectedCivs = [...p.civs];
+            document.getElementById('cardName').value = p.cardName;
+            document.getElementById('race').value = p.race;
+            document.getElementById('power').value = p.power;
+            document.getElementById('powerPlus').checked = p.powerPlus;
+            document.getElementById('abilityText').value = p.ability;
+            document.getElementById('flavorText').value = p.flavor;
+            document.getElementById('collectorNum').value = p.collector;
+            document.querySelector(`input[name="foilType"][value="${p.foil}"]`).checked = true;
+
+            // パワー欄の有効/無効表示切替
+            const powerSec = document.getElementById('powerSection');
+            if (p.cardType === 'CREATURE' || p.cardType === 'EVOLUTION') {
+                powerSec.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                powerSec.classList.add('opacity-40', 'pointer-events-none');
+            }
+
+            updateCivButtonsUI();
+            if (!state.uploadedImage) {
+                generateProceduralArt(state.selectedCivs);
+            }
+            renderCard();
+            showToast(`プリセット「${p.cardName}」を読み込みました`);
+        }
+
+        // PNG高画質ダウンロード
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            try {
+                renderCard();
+                const link = document.createElement('a');
+                const safeName = (document.getElementById('cardName').value || 'dm_orica')
+                    .replace(/[\\/:*?"<>|]/g, '_');
+                link.download = `${safeName}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast('高画質PNG画像をダウンロードしました！');
+            } catch (err) {
+                console.error(err);
+                showToast('画像の保存中にエラーが発生しました', true);
+            }
+        });
+
+        // トースト通知表示関数
+        let toastTimer = null;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastMsg');
+            const text = document.getElementById('toastText');
+            const icon = document.getElementById('toastIcon');
+
+            text.textContent = msg;
+            icon.className = isError
+                ? 'fa-solid fa-triangle-exclamation text-red-400 text-lg'
+                : 'fa-solid fa-circle-check text-amber-400 text-lg';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 初期化実行（Webフォント読み込み完了後にも再描画してフォント崩れ防止）
+        window.addEventListener('load', () => {
+            generateProceduralArt(state.selectedCivs);
+            updateCivButtonsUI();
+            renderCard();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => renderCard());
+            }
+        });
+    </script>
+</body>
+</html>
